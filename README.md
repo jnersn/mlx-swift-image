@@ -237,7 +237,7 @@ the public API. Pinning a tag or a commit is recommended.
 
 ## Contributing
 
-Maintained for the needs of the app that uses it (Taltio); contributions are welcome. See `CONTRIBUTING.md`.
+Maintained for the needs of the app that uses it (Taltio), with no promised roadmap, support window or response time. Contributions are welcome: open an issue before starting anything beyond a small fix. Contributions are licensed under this repository's MIT License.
 
 ## Licence
 
