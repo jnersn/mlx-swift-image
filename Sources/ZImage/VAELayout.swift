@@ -77,8 +77,10 @@ public enum VAELayout {
             }
             if block.upsample { conv(&r, "decoder.up_blocks.\(i).upsamplers.0.conv", input: block.output, output: block.output, kernel: 3) }
         }
-        norm(&r, "decoder.conv_norm_out.norm", channels: decoderBlocks.last!.output)
-        conv(&r, "decoder.conv_out.conv", input: decoderBlocks.last!.output, output: imageChannels, kernel: 3)
+        // swiftlint:disable:next force_unwrapping - a constant with four blocks
+        let decoderOutput = decoderBlocks.last!.output
+        norm(&r, "decoder.conv_norm_out.norm", channels: decoderOutput)
+        conv(&r, "decoder.conv_out.conv", input: decoderOutput, output: imageChannels, kernel: 3)
         // Encoder (validated, never evaluated here).
         conv(&r, "encoder.conv_in.conv2d", input: imageChannels, output: encoderBlocks[0].input, kernel: 3)
         for (i, block) in encoderBlocks.enumerated() {

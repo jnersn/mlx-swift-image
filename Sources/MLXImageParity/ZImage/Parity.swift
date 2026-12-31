@@ -74,8 +74,9 @@ public enum ParityRunner {
         for c in manifest.cases {
             let ref = try loadArrays(url: referenceDirectory.appendingPathComponent("\(c.id).safetensors"))
             let tokens = tokenizer.tokenize(c.prompt)
-            let refIDs = ref["input_ids"]!.asArray(Int64.self)
-            let refMask = ref["attention_mask"]!.asArray(Int64.self)
+            guard let refIDs = ref["input_ids"]?.asArray(Int64.self), let refMask = ref["attention_mask"]?.asArray(Int64.self) else {
+                throw TokenizerError.invalid("the reference for \(c.id) has no input_ids or attention_mask")
+            }
             var result = CaseResult(
                 id: c.id, category: c.category, tokenIDsEqual: tokens.inputIDs == refIDs, maskEqual: tokens.attentionMask == refMask,
                 shapesAndDtypesEqual: tokens.shape == c.idsShape && tokens.shape == c.maskShape && tokens.dtype == c.idsDtype

@@ -53,10 +53,10 @@ public struct KleinTransformerWeights {
                 throw fail("\(shard) tensors do not match the index assignment")
             }
             guard header.entries.count == shardCounts[shard] else {
-                throw fail("\(shard) holds \(header.entries.count) tensors, pinned \(shardCounts[shard]!)")
+                throw fail("\(shard) holds \(header.entries.count) tensors, pinned \(shardCounts[shard] ?? 0)")
             }
             for (name, entry) in header.entries {
-                let want = expected[name]!
+                guard let want = expected[name] else { throw fail("\(name): not in the layout") }
                 guard entry.dtype == want.dtype, entry.shape == want.shape else {
                     throw fail("\(name): stored \(entry.dtype) \(entry.shape), expected \(want.dtype) \(want.shape)")
                 }

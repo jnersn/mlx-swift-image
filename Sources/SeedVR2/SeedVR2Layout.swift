@@ -136,9 +136,9 @@ public enum SeedVR2Layout {
             for r in 0 ..< encoderLayersPerBlock { resnet("encoder.down_blocks.\(i).resnets.\(r)", r == 0 ? input : output, output) }
             if !final { conv("encoder.down_blocks.\(i).downsamplers.0.conv", output, output, (encoderTemporalDown(i) ? 3 : 1, 3, 3)) }
         }
-        mid("encoder.mid_block", channels.last!)
-        norm("encoder.conv_norm_out", channels.last!)
-        conv("encoder.conv_out", 2 * latentChannels, channels.last!, (3, 3, 3))
+        mid("encoder.mid_block", output)  // the last block's channels
+        norm("encoder.conv_norm_out", output)
+        conv("encoder.conv_out", 2 * latentChannels, output, (3, 3, 3))
 
         let reversed = Array(channels.reversed())
         conv("decoder.conv_in", reversed[0], latentChannels, (3, 3, 3))
@@ -154,8 +154,8 @@ public enum SeedVR2Layout {
                 conv("decoder.up_blocks.\(i).upsamplers.0.conv", output, output, (3, 3, 3))
             }
         }
-        norm("decoder.conv_norm_out", reversed.last!)
-        conv("decoder.conv_out", 3, reversed.last!, (3, 3, 3))
+        norm("decoder.conv_norm_out", output)
+        conv("decoder.conv_out", 3, output, (3, 3, 3))
         return t
     }
 
@@ -184,7 +184,7 @@ public enum SeedVR2Layout {
                 "\(file): tensor names differ from the SeedVR2 3B layout; missing \(missing.sorted().prefix(5)), unexpected \(extra.sorted().prefix(5))")
         }
         for (name, entry) in header.entries {
-            let want = expected[name]!
+            guard let want = expected[name] else { throw SeedVR2Error.invalidWeights("\(file): \(name) is not in the layout") }
             guard entry.dtype == want.dtype, entry.shape == want.shape else {
                 throw SeedVR2Error.invalidWeights("\(file): \(name) is \(entry.dtype) \(entry.shape), expected \(want.dtype) \(want.shape)")
             }

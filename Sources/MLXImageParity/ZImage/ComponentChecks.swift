@@ -138,9 +138,9 @@ public enum ComponentParity {
             return dtype == ref.dtype && t.shape == ref.shape ? nil : "\(name): native \(dtype) \(t.shape), reference \(ref.dtype) \(ref.shape)"
         })
 
-        check("tensor byte digests", reference.tensors.keys.sorted().compactMap { name in
+        check("tensor byte digests", reference.tensors.sorted { $0.key < $1.key }.compactMap { name, ref in
             guard let t = native[name] else { return nil }
-            return TransformerWeights.digest(t) == reference.tensors[name]!.sha256 ? nil : "\(name): SHA-256 differs"
+            return TransformerWeights.digest(t) == ref.sha256 ? nil : "\(name): SHA-256 differs"
         })
 
         // Quantization as mflux's applier infers it from stored shapes, against the Python module attributes.

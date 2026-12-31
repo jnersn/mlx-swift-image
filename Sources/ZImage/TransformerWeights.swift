@@ -65,7 +65,7 @@ public struct TransformerWeights {
                 throw WeightLoadError.invalid("transformer: \(shard) tensors do not match the index assignment")
             }
             for (name, entry) in header.entries {
-                let want = expected[name]!
+                guard let want = expected[name] else { throw WeightLoadError.invalid("transformer \(name): not in the layout") }
                 guard entry.dtype == want.dtype, entry.shape == want.shape else {
                     throw WeightLoadError.invalid("transformer \(name): stored \(entry.dtype) \(entry.shape), expected \(want.dtype) \(want.shape)")
                 }
@@ -85,7 +85,7 @@ public struct TransformerWeights {
         }
         let inspection = TransformerInspection(
             tensorCount: weightMap.count, quantizedLinearCount: TransformerLayout.allMatrices.count, shards: shardCounts,
-            quantizationLevel: indexMeta["quantization_level"]!, mfluxVersion: mfluxVersion,
+            quantizationLevel: "\(TransformerLayout.bits)", mfluxVersion: mfluxVersion,
             bits: TransformerLayout.bits, groupSize: TransformerLayout.groupSize)
         return (inspection, Set(weightMap.values).sorted())
     }

@@ -100,6 +100,7 @@ public enum KleinStartingImageNative {
             try capture("bn_mean",vae.weights.tensor("bn.running_mean")); try capture("bn_var",vae.weights.tensor("bn.running_var"))
             let file = fixtures.deletingLastPathComponent().appendingPathComponent(c.id+".png")
             if !isolated && !c.tiny {
+                // swiftlint:disable:next force_unwrapping - only an isolated run has no generator
                 _ = try generator!.generate(.init(prompt: c.prompt,width: c.width,height: c.height,seed: c.seed,steps: c.steps,image: file,strength: c.strength),trace: capture)
             } else {
                 let image = try KleinPreparedStartingImage.load(file,width: c.width,height: c.height)
@@ -112,22 +113,28 @@ public enum KleinStartingImageNative {
                         guard KleinTransformerCompare.compareTensor(n,native: ref[n],reference: ref[n],rule: .diagnostic,expect: e).passed else { throw KleinTransformerError.invalidInput("invalid reference tensor: \(n)") }
                     }
                 }
+                // swiftlint:disable:next force_unwrapping - captured above
                 let input = ref?["encoder_input"] ?? arrays["prepared"]!
                 try capture("encoder_input",input)
                 let encoded = try vae.encodePrepared(input) { n,a in if c.tiny || n == "encoded" { try capture(n,a) } }
                 _ = try KleinStartingImageMath.clean(encoded,vae: vae,width: c.width,height: c.height,trace: capture)
                 if let ref {
+                    // swiftlint:disable:next force_unwrapping - the reference was checked against the layout above
                     try capture("same_input_encoded",ref["encoded"]!)
+                    // swiftlint:disable:next force_unwrapping - the reference was checked against the layout above
                     _ = try KleinStartingImageMath.clean(ref["encoded"]!,vae: vae,width: c.width,height: c.height) { n,a in try capture("same_input."+n,a) }
                     if !c.tiny {
+                        // swiftlint:disable:next force_unwrapping - the reference was checked against the layout above
                         let packed = ref["packed"]!; try capture("decoder_input",packed); try capture("packed",packed)
                         let decoded = try vae.decodeStartingImagePacked(packed) { n,a in if n == "unpacked" { try capture(n,a) } }
                         try capture("decoded",decoded)
                         try capture("pixels",KleinGenerationPixels.convert(decoded,width: c.width,height: c.height))
+                        // swiftlint:disable:next force_unwrapping - the reference was checked against the layout above
                         try capture("conversion",KleinGenerationPixels.convert(ref["decoded"]!,width: c.width,height: c.height))
                     }
                 }
             }
+            // swiftlint:disable:next force_unwrapping - only an isolated run has no generator
             let summary = (!isolated && !c.tiny) ? generator!.tokenSummary(c.prompt) : (0,0)
             entries.append(try saveCase(c,arrays: arrays,out: outputDirectory,summary: summary))
             log("\(c.id): \(isolated ? "same-input isolation" : "independent prepared-PNG path") captured")
@@ -141,7 +148,9 @@ public enum KleinStartingImageNative {
         if let referenceDirectory { extra["reference_manifest_sha256"] = try KleinHashing.sha256(of: referenceDirectory.appendingPathComponent("manifest.json")) }
         try audit()
         let payload = KleinGenerationManifest(side: isolated ? "isolated" : "native",freeze: frozen,runtime: try KleinTransformerNative.runtimeInfo(extra: extra),runtimeModules: [:],
+            // swiftlint:disable:next force_unwrapping - audit() sets it or throws
             modelFilesBefore: before,modelFilesAfter: after!,weights: weights,quantizedModules: KleinGenerationNative.quantized(isolated: isolated),cases: entries)
+        // swiftlint:disable:next force_unwrapping - audit() sets it or throws
         try KleinJSON.write(KleinStartingImageManifest(payload: payload,fixturesBefore: fixturesBefore,fixturesAfter: fixtureAfter!),to: outputDirectory.appendingPathComponent("manifest.json"))
     }
 }

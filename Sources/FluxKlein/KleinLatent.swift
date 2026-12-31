@@ -70,6 +70,7 @@ public enum KleinLatent {
     }
 
     /// `prepare_latents`: the unpacked seeded noise `[B, 128, H/16, W/16]` in bfloat16, the grid IDs and the grid size.
+    // swiftlint:disable:next large_tuple - public API
     public static func prepare(seed: UInt64, height: Int, width: Int, batch: Int = 1) throws -> (latents: MLXArray, ids: MLXArray, gridHeight: Int, gridWidth: Int) {
         guard batch >= 1 else { throw KleinTransformerError.invalidInput("batch must be at least 1") }
         let g = try grid(height: height, width: width)
@@ -78,6 +79,7 @@ public enum KleinLatent {
     }
 
     /// `prepare_packed_latents`: packed `[B, N, 128]` bfloat16 noise, `[B, N, 4]` int32 IDs and the grid size.
+    // swiftlint:disable:next large_tuple - public API
     public static func preparePacked(seed: UInt64, height: Int, width: Int, batch: Int = 1) throws -> (latents: MLXArray, ids: MLXArray, gridHeight: Int, gridWidth: Int) {
         let p = try prepare(seed: seed, height: height, width: width, batch: batch)
         return (try pack(p.latents), p.ids, p.gridHeight, p.gridWidth)

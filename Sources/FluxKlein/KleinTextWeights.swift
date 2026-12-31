@@ -16,6 +16,7 @@ public struct KleinTextWeights {
         self.layout = layout
     }
 
+    // swiftlint:disable:next force_unwrapping - loading checks that every name of the layout is there
     public func tensor(_ name: String) -> MLXArray { tensors[name]! }
 
     /// Pure validation of an index and its shard headers; no tensor data is touched.
@@ -51,7 +52,7 @@ public struct KleinTextWeights {
                 throw fail("\(shard) tensors do not match the index assignment")
             }
             for (name, entry) in header.entries {
-                let want = expected[name]!
+                guard let want = expected[name] else { throw fail("\(name): not in the layout") }
                 guard entry.dtype == want.dtype, entry.shape == want.shape else {
                     throw fail("\(name): stored \(entry.dtype) \(entry.shape), expected \(want.dtype) \(want.shape)")
                 }
@@ -62,8 +63,10 @@ public struct KleinTextWeights {
         // Bits and group size as the applier infers them, for every quantized matrix. Derived from the stored header entries
         // (the shapes just validated), so a snapshot saved at another precision cannot slip through on the layout constants alone.
         for matrix in layout.quantizedMatrices() {
-            let packed = shardHeaders.values.compactMap { $0.entries[matrix.name + ".weight"] }.first!.shape.last!
-            let scales = shardHeaders.values.compactMap { $0.entries[matrix.name + ".scales"] }.first!.shape.last!
+            guard let packed = shardHeaders.values.compactMap({ $0.entries[matrix.name + ".weight"] }).first?.shape.last,
+                  let scales = shardHeaders.values.compactMap({ $0.entries[matrix.name + ".scales"] }).first?.shape.last else {
+                throw fail("\(matrix.name): weight or scales missing from the shard headers")
+            }
             let bits = Double(packed * 32) / Double(matrix.input), group = Double(matrix.input) / Double(scales)
             guard bits == Double(TextEncoderLayout.bits), group == Double(TextEncoderLayout.groupSize) else {
                 throw fail("\(matrix.name): stored layout implies \(bits) bits / group size \(group), expected \(TextEncoderLayout.bits) / \(TextEncoderLayout.groupSize)")

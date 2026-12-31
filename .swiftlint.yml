@@ -1,0 +1,10 @@
+# The shared rules are in .swiftlint-base.yml, which is the same in several projects and not edited here.
+# The test folder has its own .swiftlint.yml with exceptions for test code.
+parent_config: .swiftlint-base.yml
+
+disabled_rules:
+  # `h += x` is not `h = h + x` for an MLXArray: it changes the array object, also where an earlier `h` was kept.
+  - shorthand_operator
+  # Much of the FLUX.2 Klein code is written without a space after commas and colons.
+  - colon
+  - comma

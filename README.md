@@ -171,6 +171,9 @@ Tests that need model files or a reference export skip themselves with a message
 
 Without any of them the model-dependent tests are skipped and the rest run.
 
+Lint with `swiftlint` in the repository root (not with `--config`, which ignores the configs in the folders). An error fails the Lint
+workflow. `.swiftlint-base.yml` and `Tests/.swiftlint.yml` are shared copies and are not edited here.
+
 ### Z-Image Base parity
 
 Base follows MFLUX 0.20 (`ModelConfig.z_image()`): `FlowMatchEulerDiscreteScheduler` with MFLUX's empirical `mu` (not the diffusers `shift` of

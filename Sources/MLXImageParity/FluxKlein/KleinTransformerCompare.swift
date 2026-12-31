@@ -255,10 +255,9 @@ public enum KleinTransformerCompare {
                 weightFailures.append("\(label) \(side): loaded tensor names differ from the \(layout.count) stored names: missing \(Set(layout.keys).subtracting(digests.keys).sorted().prefix(5)), unexpected \(Set(digests.keys).subtracting(layout.keys).sorted().prefix(5))")
             }
             for (name, want) in layout.sorted(by: { $0.key < $1.key }) {
-                let found = sides.map { $0.1[name] }
-                guard found.allSatisfy({ $0 != nil }) else { continue }
-                if found.dropFirst().contains(where: { $0! != found[0]! }) { weightFailures.append("\(label) \(name): digests differ between \(sides.map(\.0)) (\(found.map { $0!.sha256.prefix(12) }))") }
-                let d = found[0]!
+                let found = sides.compactMap { $0.1[name] }
+                guard found.count == sides.count, let d = found.first else { continue }
+                if found.dropFirst().contains(where: { $0 != d }) { weightFailures.append("\(label) \(name): digests differ between \(sides.map(\.0)) (\(found.map { $0.sha256.prefix(12) }))") }
                 if d.shape != want.shape || d.dtype != KleinTextWeights.mlxName(of: want.dtype) { weightFailures.append("\(label) \(name): loaded \(d.dtype) \(d.shape), stored \(want.dtype) \(want.shape)") }
                 let elementBytes = want.dtype == "U32" || want.dtype == "F32" ? 4 : 2
                 if d.bytes != want.shape.reduce(1, *) * elementBytes || !KleinCompare.isSHA256Hex(d.sha256) {

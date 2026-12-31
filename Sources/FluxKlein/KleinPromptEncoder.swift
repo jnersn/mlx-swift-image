@@ -45,6 +45,7 @@ public enum KleinPromptEncoder {
         let mask = KleinTextEncoder.tokenArray(tokens.attentionMask, shape: tokens.shape, dtype: tokenDType)
         let selected = KleinTextEncoder.selectedLayers
         let states = encoder.hiddenStates(inputIDs: ids, attentionMask: mask, indices: Set([0] + selected))
+        // swiftlint:disable:next force_unwrapping - the encoder returns every index it was asked for
         let promptEmbeds = KleinTextEncoder.assemble(selected.map { states[$0]! })
         let ids4 = textIDs(batch: promptEmbeds.dim(0), seqLen: promptEmbeds.dim(1))
         eval(Array(states.values) + [promptEmbeds, ids4])

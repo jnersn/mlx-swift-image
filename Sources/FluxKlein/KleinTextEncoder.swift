@@ -133,7 +133,7 @@ public struct KleinTextEncoder {
         let (cos, sin) = positionEmbeddings(batch: batch, seqLen: seq, dtype: h.dtype)
         var captured: [Int: MLXArray] = [:]
         if indices.contains(0) { captured[0] = h }
-        for layer in 0..<(indices.max()!) {
+        for layer in 0..<(indices.max() ?? 0) {
             let p = "layers.\(layer)."
             let ln1 = Self.rmsNorm(h, weight: weights.tensor(p + "input_layernorm.weight"))
             h = h + attention(ln1, layer: layer, mask: mask, cos: cos, sin: sin)

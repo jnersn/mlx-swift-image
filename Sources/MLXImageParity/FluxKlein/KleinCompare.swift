@@ -399,8 +399,8 @@ public enum KleinCompare {
         for name in KleinBudgets.exactTensors {
             tensors.append(exactTensor(name: name, native: nat[name], reference: ref[name], expected: layout[name]))
         }
-        for name in KleinBudgets.tensors.keys.sorted() {
-            tensors.append(floatTensor(name: name, native: nat[name], reference: ref[name], limit: KleinBudgets.tensors[name]!, expected: layout[name]))
+        for (name, limit) in KleinBudgets.tensors.sorted(by: { $0.key < $1.key }) {
+            tensors.append(floatTensor(name: name, native: nat[name], reference: ref[name], limit: limit, expected: layout[name]))
         }
         failures += assemblyFailures(side: "reference", arrays: ref) + assemblyFailures(side: "native", arrays: nat)
         if let mask = ref["attention_mask"], (mask.size == 0 ? 0 : mask.asType(.int64).sum().item(Int.self)) != rc.numValid {

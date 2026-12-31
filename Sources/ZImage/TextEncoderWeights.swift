@@ -23,6 +23,7 @@ public struct TextEncoderWeights {
     public let tensors: [String: MLXArray]
     public let inspection: TextEncoderInspection
 
+    // swiftlint:disable:next force_unwrapping - loading checks that every name of the layout is there
     public func tensor(_ name: String) -> MLXArray { tensors[name]! }
 
     /// Validates the index and every shard header against `TextEncoderLayout` without reading tensor data.
@@ -54,7 +55,7 @@ public struct TextEncoderWeights {
                 throw WeightLoadError.invalid("\(shard) tensors do not match the index assignment")
             }
             for (name, entry) in header.entries {
-                let want = expected[name]!
+                guard let want = expected[name] else { throw WeightLoadError.invalid("\(name): not in the layout") }
                 guard entry.dtype == want.dtype, entry.shape == want.shape else {
                     throw WeightLoadError.invalid("\(name): stored \(entry.dtype) \(entry.shape), expected \(want.dtype) \(want.shape)")
                 }
@@ -64,12 +65,13 @@ public struct TextEncoderWeights {
         // Same inference mflux's WeightApplier uses for stored quantization: bits from the packed width,
         // group size from the scales width. Here it must equal the layout constants for every matrix.
         for matrix in TextEncoderLayout.qwen3_4B.layerMatrices(0) {
-            let w = expected[matrix.name + ".weight"]!.shape.last!
-            let s = expected[matrix.name + ".scales"]!.shape.last!
+            guard let w = expected[matrix.name + ".weight"]?.shape.last, let s = expected[matrix.name + ".scales"]?.shape.last else {
+                throw WeightLoadError.invalid("\(matrix.name): weight or scales missing from the layout")
+            }
             precondition(w * 32 / matrix.input == TextEncoderLayout.bits && matrix.input / s == TextEncoderLayout.groupSize)
         }
         let inspection = TextEncoderInspection(
-            tensorCount: weightMap.count, shards: shardCounts, quantizationLevel: indexMeta["quantization_level"]!,
+            tensorCount: weightMap.count, shards: shardCounts, quantizationLevel: "\(TextEncoderLayout.bits)",
             bits: TextEncoderLayout.bits, groupSize: TextEncoderLayout.groupSize)
         return (inspection, Set(weightMap.values).sorted())
     }
