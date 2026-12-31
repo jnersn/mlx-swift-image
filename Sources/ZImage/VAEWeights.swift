@@ -62,7 +62,7 @@ public struct VAEWeights {
                 throw WeightLoadError.invalid("vae: \(shard) tensors do not match the index assignment")
             }
             for (name, entry) in header.entries {
-                let want = expected[name]!
+                guard let want = expected[name] else { throw WeightLoadError.invalid("vae \(name): not in the layout") }
                 guard entry.dtype == want.dtype, entry.shape == want.shape else {
                     throw WeightLoadError.invalid("vae \(name): stored \(entry.dtype) \(entry.shape), expected \(want.dtype) \(want.shape)")
                 }
@@ -82,7 +82,7 @@ public struct VAEWeights {
         }
         let inspection = VAEInspection(
             tensorCount: weightMap.count, quantizedLinearCount: VAELayout.quantizedLinears.count, shards: shardCounts,
-            quantizationLevel: indexMeta["quantization_level"]!, mfluxVersion: mfluxVersion, bits: VAELayout.bits, groupSize: VAELayout.groupSize)
+            quantizationLevel: "\(VAELayout.bits)", mfluxVersion: mfluxVersion, bits: VAELayout.bits, groupSize: VAELayout.groupSize)
         return (inspection, Set(weightMap.values).sorted())
     }
 

@@ -20,8 +20,11 @@ public extension KleinPins {
     /// Model-relative path to SHA-256 of every file the text-encoding slice reads. The unchanged-artifact check recomputes these
     /// before and after a run on both sides.
     public static let modelFiles: [String: String] = [
+        // swiftlint:disable:next force_unwrapping - a constant that has it
         "tokenizer/tokenizer.json": tokenizerFiles["tokenizer.json"]!,
+        // swiftlint:disable:next force_unwrapping - a constant that has it
         "tokenizer/tokenizer_config.json": tokenizerFiles["tokenizer_config.json"]!,
+        // swiftlint:disable:next force_unwrapping - a constant that has it
         "tokenizer/chat_template.jinja": tokenizerFiles["chat_template.jinja"]!,
         "text_encoder/0.safetensors": "e59ed2b6825cb8ae3d0ba1e8a43575a565d465ce4518b7d79d28020b19b639cd",
         "text_encoder/1.safetensors": "edbdea3187bc4a0ad0e1ecb7152da8e6b344669413d9e45be5e7a2244f398ee3",

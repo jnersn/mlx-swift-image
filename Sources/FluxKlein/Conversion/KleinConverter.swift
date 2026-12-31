@@ -42,8 +42,10 @@ public enum KleinConverter {
         for layout in try shardLayouts(plan: KleinSnapshotPlan(variant: variant), scratch: scratch) {
             total += layout.shards.reduce(0) { $0 + Int64($1.fileByteCount) } + Int64(layout.index.count)
         }
+        // swiftlint:disable:next force_unwrapping - every supported variant has a pinned release
         let release = KleinOfficialRelease.release(for: variant)!
         for name in ["tokenizer/tokenizer.json", "tokenizer/chat_template.jinja"] {
+            // swiftlint:disable:next force_unwrapping - every pinned release has the tokenizer files
             total += release.requiredFiles.first { $0.path == name }!.byteCount
         }
         return total + Int64(KleinTokenizerFixup.byteCountChange + KleinTokenizerFixup.tokenizerConfig.count)
@@ -178,11 +180,14 @@ public enum KleinConverter {
         var targets: [String: [Target]] = [:]
         for layout in layouts {
             for tensor in layout.plan.tensors {
+                // swiftlint:disable:next force_unwrapping - the layout places every tensor of its plan
                 let shard = layout.shardOf[tensor.name]!
+                // swiftlint:disable:next force_unwrapping - the loop above opened the outputs of every layout
                 let target = Target(tensor: tensor, file: outputs[layout.plan.folder]![shard], offset: layout.shards[shard].fileOffset(of: tensor.name))
                 if case .constant(let bytes) = tensor.recipe {
                     try target.file.write(bytes, at: target.offset)
                 } else {
+                    // swiftlint:disable:next force_unwrapping - only a constant has no source
                     targets[tensor.recipe.source!, default: []].append(target)
                 }
             }
@@ -198,25 +203,28 @@ public enum KleinConverter {
         DispatchQueue.concurrentPerform(iterations: weightFiles.count) { i in
             do {
                 let pin = weightFiles[i]
+                // swiftlint:disable:next force_unwrapping - a pinned path is never empty
                 let component = pin.path.split(separator: "/").first.map(String.init)!
                 let mapped = try KleinMappedFile(url: source.directory.appendingPathComponent(pin.path))
                 var hasher = SHA256()
                 var cursor = 0
                 let entries = mapped.header.entries.sorted { $0.value.byteRange.lowerBound < $1.value.byteRange.lowerBound }
-                for (name, _) in entries {
+                for (name, entry) in entries {
+                    // swiftlint:disable:next force_unwrapping - the name is from the header of this file
                     let range = mapped.fileRange(of: name)!
                     try hash(mapped, cursor..<range.upperBound, into: &hasher, isCancelled: stop)
                     cursor = range.upperBound
                     let sourceTargets = destinations[name] ?? []
+                    // swiftlint:disable:next force_unwrapping - the weight files are in the folders of the plan
                     guard !sourceTargets.isEmpty || plan.components.first(where: { $0.folder == component })!.droppedSources[name] != nil else {
                         throw KleinConversionError.invalidFile(file: pin.path, reason: "tensor \(name) has no destination")
                     }
-                    try produce(source: mapped, range: range, shape: mapped.header.entries[name]!.shape, targets: sourceTargets, stop: stop)
+                    try produce(source: mapped, range: range, shape: entry.shape, targets: sourceTargets, stop: stop)
                     mapped.release(range)
                     reporter.add(Int64(range.count))
                 }
                 try hash(mapped, cursor..<mapped.byteCount, into: &hasher, isCancelled: stop)
-                reporter.add(Int64(mapped.byteCount - (entries.last.map { mapped.fileRange(of: $0.key)!.upperBound } ?? 0)) + Int64(mapped.dataOffset))
+                reporter.add(Int64(mapped.byteCount - (entries.last.flatMap { mapped.fileRange(of: $0.key)?.upperBound } ?? 0)) + Int64(mapped.dataOffset))
                 let actual = KleinHashing.hex(hasher.finalize())
                 guard actual == pin.sha256 else { throw KleinConversionError.hashMismatch(file: pin.path, expected: pin.sha256, actual: actual) }
             } catch {
@@ -237,7 +245,7 @@ public enum KleinConverter {
         ]
         for (name, data) in tokenizerFiles {
             guard KleinHashing.sha256(of: data) == KleinPins.tokenizerFiles[name] else {
-                throw KleinConversionError.hashMismatch(file: "tokenizer/\(name) (converted)", expected: KleinPins.tokenizerFiles[name]!, actual: KleinHashing.sha256(of: data))
+                throw KleinConversionError.hashMismatch(file: "tokenizer/\(name) (converted)", expected: KleinPins.tokenizerFiles[name] ?? "none", actual: KleinHashing.sha256(of: data))
             }
             try write(data, to: tokenizer.appendingPathComponent(name))
             written += Int64(data.count)
@@ -288,6 +296,7 @@ public enum KleinConverter {
         let step = blockRows(columns: columns)
         let blocks = (rows + step - 1) / step
         let failure = FirstError()
+        // swiftlint:disable:next force_unwrapping - a quantized matrix is not empty
         let src = bytes.baseAddress!.assumingMemoryBound(to: UInt16.self)
         DispatchQueue.concurrentPerform(iterations: blocks) { block in
             guard !failure.isSet, !stop() else { return }
@@ -297,6 +306,7 @@ public enum KleinConverter {
             var b = [UInt16](repeating: 0, count: n * groupsPerRow)
             w.withUnsafeMutableBufferPointer { wp in s.withUnsafeMutableBufferPointer { sp in b.withUnsafeMutableBufferPointer { bp in
                 KleinQ4Quantizer.quantizeGroups(source: src + r0 * columns, groupCount: n * groupsPerRow,
+                                                // swiftlint:disable:next force_unwrapping - every block has at least one row
                                                 weight: wp.baseAddress!, scales: sp.baseAddress!, biases: bp.baseAddress!)
             } } }
             do {
@@ -365,6 +375,7 @@ final class KleinOutputFile: @unchecked Sendable {
     func write(_ buffer: UnsafeRawBufferPointer, at offset: Int) throws {
         var done = 0
         while done < buffer.count {
+            // swiftlint:disable:next force_unwrapping - the buffer is not empty inside this loop
             let n = pwrite(descriptor, buffer.baseAddress! + done, buffer.count - done, off_t(offset + done))
             if n < 0 {
                 if errno == EINTR { continue }

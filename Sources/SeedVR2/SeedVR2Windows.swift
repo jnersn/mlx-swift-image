@@ -121,7 +121,9 @@ enum SeedVR2RoPE {
     /// `_apply_mm_rope_3d` (lang): the frequency tables for every window's video tokens (temporal positions after the text) and for
     /// the text tokens, which are the same in every window.
     static func tables(freqs: MLXArray, windows: [SeedVR2Windows.Window], textLength: Int) -> (video: MLXArray, text: MLXArray) {
+        // swiftlint:disable:next force_unwrapping - an image has at least one window
         let maxTemporal = windows.map { $0.t.count + textLength }.max()!
+        // swiftlint:disable:next force_unwrapping - an image has at least one window
         let maxHeight = windows.map(\.h.count).max()!, maxWidth = windows.map(\.w.count).max()!
         let full = axialFrequencies(freqs, [min(maxTemporal + 16, 1024), min(maxHeight + 4, 128), min(maxWidth + 4, 128)])
         let text1D = axialFrequencies(freqs, [min(textLength + 16, 1024)])

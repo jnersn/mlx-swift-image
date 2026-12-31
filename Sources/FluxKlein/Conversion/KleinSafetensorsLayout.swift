@@ -28,6 +28,7 @@ struct KleinShardLayout: Equatable {
 
     var dataStart: Int { headerBytes.count }
 
+    // swiftlint:disable:next force_unwrapping - callers pass the names of this shard
     func fileOffset(of name: String) -> Int { dataStart + entries[name]!.dataOffset }
 
     /// Lays out `tensors` (in insertion order) as MLX would save them with `metadata`.
@@ -37,6 +38,7 @@ struct KleinShardLayout: Equatable {
         var offset = 0
         var entries: [String: Entry] = [:]
         for name in order {
+            // swiftlint:disable:next force_unwrapping - the order has the same names
             let t = byName[name]!
             entries[name] = Entry(name: name, dtype: t.dtype, shape: t.shape, dataOffset: offset, byteCount: t.byteCount)
             offset += t.byteCount

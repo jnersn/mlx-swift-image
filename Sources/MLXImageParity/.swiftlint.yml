@@ -1,0 +1,6 @@
+# The parity harness is long lists of checks, one after another. Its size limits are off; everything else is as in the root config.
+disabled_rules:
+  - cyclomatic_complexity
+  - function_body_length
+  - function_parameter_count
+  - type_body_length

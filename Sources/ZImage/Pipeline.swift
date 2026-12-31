@@ -157,6 +157,7 @@ public final class ZImageDenoiser {
                 }
                 compiledGuidedPredict = (guidance, { compiled([$0, $1, $2, $3])[0] })
             }
+            // swiftlint:disable:next force_unwrapping - set above
             return compiledGuidedPredict!.run(latents, timestep, captionFeatures, negativeCaptionFeatures)
         case .eager:
             let noise = transformer.forward(latents: latents, timestep: timestep, captionFeatures: captionFeatures)

@@ -36,6 +36,7 @@ public enum KleinQ4Quantizer {
             out.weight.withUnsafeMutableBufferPointer { w in
                 out.scales.withUnsafeMutableBufferPointer { s in
                     out.biases.withUnsafeMutableBufferPointer { b in
+                        // swiftlint:disable:next force_unwrapping - a matrix is not empty
                         quantizeGroups(source: src.baseAddress!, groupCount: groups, weight: w.baseAddress!, scales: s.baseAddress!, biases: b.baseAddress!)
                     }
                 }

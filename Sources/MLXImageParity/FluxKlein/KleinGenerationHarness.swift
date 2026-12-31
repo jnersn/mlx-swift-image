@@ -141,12 +141,13 @@ public enum KleinGenerationNative {
                 guard let a = input[key], a.shape == expected[key]?.shape, KleinDType.name(a.dtype) == expected[key]?.dtype,
                       KleinCompare.floats(a).allSatisfy(\.isFinite) else { throw KleinTransformerError.invalidInput("\(id): invalid reference \(key)") }
             }
-            var arrays = ["packed":input["packed"]!]
-            let decoded = try vae.decodePacked(input["packed"]!) { n,a in
+            guard let packed = input["packed"], let referenceDecoded = input["decoded"] else { throw KleinTransformerError.invalidInput("\(id): incomplete reference") }
+            var arrays = ["packed":packed]
+            let decoded = try vae.decodePacked(packed) { n,a in
                 if synthetic || n == "unpacked" || n == "decoded" { eval(a); arrays[n] = a }
             }
             arrays["pixels"] = try KleinGenerationPixels.convert(decoded,width: w,height: h)
-            arrays["conversion"] = try KleinGenerationPixels.convert(input["decoded"]!,width: w,height: h)
+            arrays["conversion"] = try KleinGenerationPixels.convert(referenceDecoded,width: w,height: h)
             entries.append(try saveCase(id,width: w,height: h,seed: seed,steps: steps,prompt: prompt,arrays: arrays,out: outputDirectory))
             log("\(id): isolated complete VAE and conversion captured")
         }

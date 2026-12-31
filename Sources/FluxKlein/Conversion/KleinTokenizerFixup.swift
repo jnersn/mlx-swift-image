@@ -50,6 +50,7 @@ enum KleinTokenizerFixup {
     /// match the pin.
     static func savedTokenizerJSON(fromOfficial data: Data) throws -> Data {
         let result = try updatingFlags(data)
+        // swiftlint:disable:next force_unwrapping - the pins are constants that include it
         let expected = KleinPins.tokenizerFiles["tokenizer.json"]!
         let actual = KleinHashing.sha256(of: result)
         guard actual == expected else {
@@ -88,6 +89,7 @@ enum KleinTokenizerFixup {
         haystack.withUnsafeBufferPointer { h in
             needle.withUnsafeBufferPointer { n in
                 while i <= last {
+                    // swiftlint:disable:next force_unwrapping - neither array is empty, checked above
                     if h[i] == first, memcmp(h.baseAddress! + i, n.baseAddress!, n.count) == 0 { hits.append(i); i += n.count } else { i += 1 }
                 }
             }

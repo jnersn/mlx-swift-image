@@ -86,10 +86,10 @@ public enum ParityMetrics {
         if zero {
             metrics.passed = absL2 <= ParityTolerance.zeroFallbackAbsolute && maxDiff <= ParityTolerance.zeroFallbackAbsolute
         } else {
-            metrics.relativeL2 = absL2 / refL2
-            metrics.normalizedMaxAbs = maxDiff / maxRef
-            metrics.passed = metrics.relativeL2! <= limits.relativeL2
-                && limits.normalizedMaxAbs.map { metrics.normalizedMaxAbs! <= $0 } ?? true
+            let relativeL2 = absL2 / refL2, normalizedMaxAbs = maxDiff / maxRef
+            metrics.relativeL2 = relativeL2
+            metrics.normalizedMaxAbs = normalizedMaxAbs
+            metrics.passed = relativeL2 <= limits.relativeL2 && limits.normalizedMaxAbs.map { normalizedMaxAbs <= $0 } ?? true
         }
         return metrics
     }

@@ -45,6 +45,7 @@ public enum KleinNativeExport {
             // Every case, including the empty prompt (zero-length tensors, as production MFLUX produces), saves all eight tensors.
             let outcome = "ok"
             let encoding = try KleinPromptEncoder.encode(tokens, with: encoder)
+            // swiftlint:disable:next force_unwrapping - the encoding has the state of every key
             for (index, key) in stateKeys { tensors[key] = encoding.states[index]! }
             tensors["prompt_embeds"] = encoding.promptEmbeds
             tensors["text_ids"] = encoding.textIDs

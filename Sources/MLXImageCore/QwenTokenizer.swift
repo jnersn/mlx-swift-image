@@ -62,8 +62,8 @@ public final class QwenTokenizer {
                 throw TokenizerError.invalid("\(name) hash \(digest) differs from the pinned \(label) file; the native renderer only supports the pinned template and tokenizer")
             }
         }
-        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("tokenizer.json"))) as! [String: Any]
-        guard let normalizer = root["normalizer"] as? [String: Any], normalizer["type"] as? String == "NFC",
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("tokenizer.json")))
+        guard let root = json as? [String: Any], let normalizer = root["normalizer"] as? [String: Any], normalizer["type"] as? String == "NFC",
               let model = root["model"] as? [String: Any], model["type"] as? String == "BPE",
               let vocabJSON = model["vocab"] as? [String: Int], let mergesJSON = model["merges"] as? [[String]],
               let added = root["added_tokens"] as? [[String: Any]],
@@ -153,7 +153,7 @@ public final class QwenTokenizer {
             var best: (id: Int, length: Int)?
             if units[i] == UInt8(ascii: "<") {
                 for c in candidates where c.bytes.count <= units.count - i && units[i..<(i + c.bytes.count)].elementsEqual(c.bytes) {
-                    if best == nil || c.bytes.count > best!.length { best = (c.id, c.bytes.count) }
+                    if best.map({ c.bytes.count > $0.length }) ?? true { best = (c.id, c.bytes.count) }
                 }
             }
             if let best {
@@ -202,6 +202,7 @@ public final class QwenTokenizer {
             parts[bestIndex] += parts[bestIndex + 1]
             parts.remove(at: bestIndex + 1)
         }
+        // swiftlint:disable:next force_unwrapping - every byte is in the vocabulary, whose hash is checked
         let ids = parts.map { vocab[$0]! }  // byte-level BPE covers every byte; a miss is a corrupt vocabulary
         wordCache[word] = ids
         return ids
@@ -214,6 +215,7 @@ public final class QwenTokenizer {
         for b in printable { table[b] = String(UnicodeScalar(UInt8(b))) }
         var extra = 0
         for b in 0..<256 where table[b].isEmpty {
+            // swiftlint:disable:next force_unwrapping - U+0100 and the few after it are all valid
             table[b] = String(UnicodeScalar(UInt32(256 + extra))!)
             extra += 1
         }
